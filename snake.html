@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🐍 Ular Hindari Bintang</title>
+  <style>
+    body {
+      margin: 0;
+      background: #000;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    canvas {
+      display: block;
+      margin: auto;
+      background: #111;
+      border: 4px solid #fff;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="400" height="400"></canvas>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+
+    const gridSize = 20;
+    const tileCount = canvas.width / gridSize;
+
+    let snake = [{ x: 10, y: 10 }];
+    let direction = { x: 1, y: 0 };
+    let speed = 150;
+    let apple = randomPos();
+    let star = null; // Bintang
+    let showStar = false;
+    let growing = false;
+
+    // Swipe touch
+    let touchStartX = 0;
+    let touchStartY = 0;
+
+    canvas.addEventListener("touchstart", e => {
+      const touch = e.touches[0];
+      touchStartX = touch.clientX;
+      touchStartY = touch.clientY;
+    });
+
+    canvas.addEventListener("touchend", e => {
+      const touch = e.changedTouches[0];
+      const dx = touch.clientX - touchStartX;
+      const dy = touch.clientY - touchStartY;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0 && direction.x === 0) direction = { x: 1, y: 0 }; // kanan
+        else if (dx < 0 && direction.x === 0) direction = { x: -1, y: 0 }; // kiri
+      } else {
+        if (dy > 0 && direction.y === 0) direction = { x: 0, y: 1 }; // bawah
+        else if (dy < 0 && direction.y === 0) direction = { x: 0, y: -1 }; // atas
+      }
+    });
+
+    function randomPos() {
+      return {
+        x: Math.floor(Math.random() * tileCount),
+        y: Math.floor(Math.random() * tileCount)
+      };
+    }
+
+    function draw() {
+      ctx.fillStyle = "#111";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Gambar makanan
+      ctx.fillStyle = "orange";
+      ctx.fillRect(apple.x * gridSize, apple.y * gridSize, gridSize, gridSize);
+
+      // Gambar bintang jika aktif
+      if (showStar && star) {
+        ctx.fillStyle = "yellow";
+        ctx.beginPath();
+        ctx.arc(star.x * gridSize + 10, star.y * gridSize + 10, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Gambar ular
+      ctx.fillStyle = "lime";
+      snake.forEach(s => {
+        ctx.fillRect(s.x * gridSize, s.y * gridSize, gridSize, gridSize);
+      });
+    }
+
+    function update() {
+      let head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+
+      // Hindari bintang
+      if (showStar && star && head.x === star.x && head.y === star.y) {
+        avoidStar();
+        head = { x: snake[0].x + direction.x, y: snake[0].y + direction.y };
+      }
+
+      // Game over
+      if (
+        head.x < 0 || head.x >= tileCount ||
+        head.y < 0 || head.y >= tileCount ||
+        snake.some(s => s.x === head.x && s.y === head.y)
+      ) {
+        alert("Game Over!");
+        resetGame();
+        return;
+      }
+
+      snake.unshift(head);
+
+      // Makan makanan biasa
+      if (head.x === apple.x && head.y === apple.y) {
+        growing = true;
+        apple = randomPos();
+      }
+
+      if (!growing) snake.pop();
+      else growing = false;
+
+      draw();
+    }
+
+    function avoidStar() {
+      const opts = [
+        { x: 1, y: 0 }, { x: -1, y: 0 },
+        { x: 0, y: 1 }, { x: 0, y: -1 }
+      ];
+
+      for (let opt of opts) {
+        const newX = snake[0].x + opt.x;
+        const newY = snake[0].y + opt.y;
+
+        if (
+          newX >= 0 && newX < tileCount &&
+          newY >= 0 && newY < tileCount &&
+          !snake.some(s => s.x === newX && s.y === newY) &&
+          (!star || (newX !== star.x || newY !== star.y))
+        ) {
+          direction = opt;
+          break;
+        }
+      }
+    }
+
+    function resetGame() {
+      snake = [{ x: 10, y: 10 }];
+      direction = { x: 1, y: 0 };
+      apple = randomPos();
+      showStar = false;
+      star = null;
+    }
+
+    // Munculkan bintang setiap 8 detik
+    setInterval(() => {
+      star = randomPos();
+      showStar = true;
+      setTimeout(() => {
+        showStar = false;
+        star = null;
+      }, 15000); // Bintang hilang setelah 15 detik
+    }, 8000);
+
+    // Loop
+    setInterval(update, speed);
+  </script>
+</body>
+</html>
